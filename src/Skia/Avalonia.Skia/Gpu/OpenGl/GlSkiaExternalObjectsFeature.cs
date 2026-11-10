@@ -157,7 +157,9 @@ internal class GlSkiaImportedImage : IPlatformRenderInterfaceImportedImage
         var textureType = _image?.TextureType ?? GL_TEXTURE_2D;
 
         var context = _gpu.GlContext;
+        _sharedTexture?.BeginRead(context.GlInterface);
         var snapshotTextureId = CopyToNewTexture(textureType, textureId, internalFormat, width, height);
+        _sharedTexture?.EndRead(context.GlInterface);
         var snapshotImage = TryCreateImage(textureType, snapshotTextureId, internalFormat, width, height, topLeft);
 
         if (snapshotImage is null)

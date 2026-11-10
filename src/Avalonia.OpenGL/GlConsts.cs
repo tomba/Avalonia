@@ -1316,7 +1316,7 @@ namespace Avalonia.OpenGL
 //        public const int GL_SYNC_STATUS = 0x9114;
 //        public const int GL_SYNC_FLAGS = 0x9115;
 //        public const int GL_SYNC_FENCE = 0x9116;
-//        public const int GL_SYNC_GPU_COMMANDS_COMPLETE = 0x9117;
+        public const int GL_SYNC_GPU_COMMANDS_COMPLETE = 0x9117;
 //        public const int GL_UNSIGNALED = 0x9118;
 //        public const int GL_SIGNALED = 0x9119;
 //        public const int GL_ALREADY_SIGNALED = 0x911A;

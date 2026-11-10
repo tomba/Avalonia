@@ -106,6 +106,24 @@ namespace Avalonia.OpenGL
         [GetProcAddress("glReadPixels")]
         public partial void ReadPixels(int x, int y, int width, int height, int format, int type, IntPtr data);
 
+        [GetProcAddress(true)]
+        [GlMinVersionEntryPoint("glFenceSync", 3, 2, GlProfileType.OpenGL)]
+        [GlMinVersionEntryPoint("glFenceSync", 3, 0, GlProfileType.OpenGLES)]
+        [GlExtensionEntryPoint("glFenceSync", "GL_ARB_sync")]
+        public partial IntPtr FenceSync(int condition, int flags);
+
+        [GetProcAddress(true)]
+        [GlMinVersionEntryPoint("glWaitSync", 3, 2, GlProfileType.OpenGL)]
+        [GlMinVersionEntryPoint("glWaitSync", 3, 0, GlProfileType.OpenGLES)]
+        [GlExtensionEntryPoint("glWaitSync", "GL_ARB_sync")]
+        public partial void WaitSync(IntPtr sync, int flags, ulong timeout);
+
+        [GetProcAddress(true)]
+        [GlMinVersionEntryPoint("glDeleteSync", 3, 2, GlProfileType.OpenGL)]
+        [GlMinVersionEntryPoint("glDeleteSync", 3, 0, GlProfileType.OpenGLES)]
+        [GlExtensionEntryPoint("glDeleteSync", "GL_ARB_sync")]
+        public partial void DeleteSync(IntPtr sync);
+
         [GetProcAddress("glGenFramebuffers")]
         public partial void GenFramebuffers(int count, int* res);
 

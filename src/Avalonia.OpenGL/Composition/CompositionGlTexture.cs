@@ -202,17 +202,23 @@ internal sealed class SharedCompositionGlTexture : CompositionGlTexture
     protected override CompositionGlTextureInfo GetTextureInfo() =>
         new(_texture.TextureId, GlConsts.GL_TEXTURE_2D, _texture.InternalFormat, Size);
 
-    protected override void BeginDrawCore()
-    {
-    }
+    // The texture comes from the rendering backend (Skia), which may or may not implement the
+    // synchronization. Without it the texture behaves as before.
+    private ICompositionOpenGlSharedTextureSynchronization? Synchronization =>
+        _texture as ICompositionOpenGlSharedTextureSynchronization;
+
+    // The compositor may still have a copy of this texture queued on the GPU, from the last time it
+    // was presented. The frame must not overwrite the texture before that copy has run.
+    protected override void BeginDrawCore() => Synchronization?.BeginDraw();
 
     protected override void DiscardDrawCore()
     {
     }
 
-    protected override void PresentGlCore()
-    {
-    }
+    // Marks the end of the frame in the command stream of the control's context. This has to be
+    // before UpdateSurface(): that call hands the texture to the render thread, which may copy it
+    // at once.
+    protected override void PresentGlCore() => Synchronization?.EndDraw();
 
     protected override ICompositionImportedGpuImage Import() => Interop.ImportImage(_texture);
 
