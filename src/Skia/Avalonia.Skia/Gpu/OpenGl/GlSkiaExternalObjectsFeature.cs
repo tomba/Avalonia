@@ -157,8 +157,20 @@ internal class GlSkiaImportedImage : IPlatformRenderInterfaceImportedImage
         var textureType = _image?.TextureType ?? GL_TEXTURE_2D;
 
         var context = _gpu.GlContext;
+        // This runs on the render thread with the compositor's context current. _sharedTexture is set for a
+        // texture of a context that shares with the compositor's, which is the case of OpenGlControlBase on GLX,
+        // WGL and EGL. It is null for an external image (_image), which has a keyed mutex or semaphores of its
+        // own in the callers of this method.
+
+        // The control has flushed its frame, which only starts it on the GPU. The wait makes the copy below run
+        // after the frame is drawn.
         _sharedTexture?.BeginRead(context.GlInterface);
+        // Attaches the texture to a framebuffer and copies it with glCopyTexSubImage2D(). The attach is what the
+        // rules of shared objects ask of the reading context; the wait above is what they ask of the timing.
         var snapshotTextureId = CopyToNewTexture(textureType, textureId, internalFormat, width, height);
+        // The copy is issued, not done. The task of the present completes when this method returns, and the
+        // swapchain then gives the texture to the control again. The fence lets the control's next frame wait
+        // for the copy.
         _sharedTexture?.EndRead(context.GlInterface);
         var snapshotImage = TryCreateImage(textureType, snapshotTextureId, internalFormat, width, height, topLeft);
 

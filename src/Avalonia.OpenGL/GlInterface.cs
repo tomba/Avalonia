@@ -106,18 +106,32 @@ namespace Avalonia.OpenGL
         [GetProcAddress("glReadPixels")]
         public partial void ReadPixels(int x, int y, int width, int height, int format, int type, IntPtr data);
 
+        // The sync objects of OpenGL 3.2, OpenGL ES 3.0 and GL_ARB_sync.
+        // GetProcAddress(true) makes an entry point optional: the generator adds a property for each,
+        // IsFenceSyncAvailable and so on, which is false when none of the attributes below gives an address.
+        // Each attribute names a source of the address: core OpenGL from 3.2, OpenGL ES from 3.0, and the
+        // extension for an older desktop context.
+
+        // Returns a sync object that becomes signaled when the GPU has completed every command issued before it
+        // in this context. condition is GL_SYNC_GPU_COMMANDS_COMPLETE and flags is 0, the only values there are.
         [GetProcAddress(true)]
         [GlMinVersionEntryPoint("glFenceSync", 3, 2, GlProfileType.OpenGL)]
         [GlMinVersionEntryPoint("glFenceSync", 3, 0, GlProfileType.OpenGLES)]
         [GlExtensionEntryPoint("glFenceSync", "GL_ARB_sync")]
         public partial IntPtr FenceSync(int condition, int flags);
 
+        // Makes the GL server hold back the commands that follow in this context until the sync object is
+        // signaled. It returns at once: the calling thread does not wait. flags is 0 and timeout is
+        // GL_TIMEOUT_IGNORED, the only values that GL accepts. glClientWaitSync() is the variant that blocks the
+        // thread, and is not used.
         [GetProcAddress(true)]
         [GlMinVersionEntryPoint("glWaitSync", 3, 2, GlProfileType.OpenGL)]
         [GlMinVersionEntryPoint("glWaitSync", 3, 0, GlProfileType.OpenGLES)]
         [GlExtensionEntryPoint("glWaitSync", "GL_ARB_sync")]
         public partial void WaitSync(IntPtr sync, int flags, ulong timeout);
 
+        // Deletes a sync object. One that a glWaitSync() still waits on is deleted when that wait is over, so
+        // the delete can follow the wait directly.
         [GetProcAddress(true)]
         [GlMinVersionEntryPoint("glDeleteSync", 3, 2, GlProfileType.OpenGL)]
         [GlMinVersionEntryPoint("glDeleteSync", 3, 0, GlProfileType.OpenGLES)]
