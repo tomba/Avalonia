@@ -147,18 +147,20 @@ namespace Avalonia.Controls.Primitives.PopupPositioning
 
             static bool IsValid(in Rect rc) => rc.Width > 0 && rc.Height > 0;
 
-            Rect GetUnconstrained(PopupAnchor a, PopupGravity g) =>
-                new Rect(Gravitate(GetAnchorPoint(anchorRect, a), translatedSize, g) + offset, translatedSize);
+            Rect GetUnconstrained(PopupAnchor a, PopupGravity g, Point o) =>
+                new Rect(Gravitate(GetAnchorPoint(anchorRect, a), translatedSize, g) + o, translatedSize);
 
 
-            var geo = GetUnconstrained(anchor, gravity);
+            var geo = GetUnconstrained(anchor, gravity, offset);
 
             // If flipping geometry and anchor is allowed and helps, use the flipped one,
             // otherwise leave it as is
             if (!FitsInBounds(geo, PopupAnchor.HorizontalMask)
                 && constraintAdjustment.HasAllFlags(PopupPositionerConstraintAdjustment.FlipX))
             {
-                var flipped = GetUnconstrained(anchor.FlipX(), gravity.FlipX());
+                // The offset moves the popup away from the anchor, or into it, on the side of the
+                // gravity. A flip moves the popup to the other side, so the offset is inverted too.
+                var flipped = GetUnconstrained(anchor.FlipX(), gravity.FlipX(), new Point(-offset.X, offset.Y));
                 if (FitsInBounds(flipped, PopupAnchor.HorizontalMask))
                     geo = geo.WithX(flipped.X);
             }
@@ -197,7 +199,7 @@ namespace Avalonia.Controls.Primitives.PopupPositioning
             if (!FitsInBounds(geo, PopupAnchor.VerticalMask)
                 && constraintAdjustment.HasAllFlags(PopupPositionerConstraintAdjustment.FlipY))
             {
-                var flipped = GetUnconstrained(anchor.FlipY(), gravity.FlipY());
+                var flipped = GetUnconstrained(anchor.FlipY(), gravity.FlipY(), new Point(offset.X, -offset.Y));
                 if (FitsInBounds(flipped, PopupAnchor.VerticalMask))
                     geo = geo.WithY(flipped.Y);
             }
