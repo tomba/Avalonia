@@ -121,6 +121,22 @@ public partial class TypedBindingExpressionTests : ScopedTestBase
     }
 
     [Fact]
+    public void TwoWay_Binding_Writes_Nested_Target_Change_To_Source_Last()
+    {
+        // The target changes again inside its own change, before the binding sees the outer
+        // change. The source must end with the value of the nested change, the current value of
+        // the target, not with the stale new value of the outer change.
+        var source = new ViewModel { StringValue = "Hello" };
+        var target = new ReplacingTextBlock { DataContext = source, Replace = ("outer", "nested") };
+        BindAndAssert(target, CreateBinding(BindingMode.TwoWay));
+
+        target.Text = "outer";
+
+        Assert.Equal("nested", target.Text);
+        Assert.Equal("nested", source.StringValue);
+    }
+
+    [Fact]
     public void OneTime_Binding_Sets_Target_Only_Once_If_Data_Context_Does_Not_Change()
     {
         var data = new ViewModel { StringValue = "foo" };
@@ -490,6 +506,20 @@ public partial class TypedBindingExpressionTests : ScopedTestBase
         // Mutates the backing field without raising PropertyChanged, so tests can then raise an
         // "all properties changed" notification (null/empty name) and observe the binding react.
         public void SetStringValueWithoutNotification(string? value) => _stringValue = value;
+    }
+
+    // Sets Text again from its class handler, as a radio group unchecks another item inside the
+    // change of the checked one.
+    private class ReplacingTextBlock : TextBlock
+    {
+        public (string From, string To) Replace { get; set; }
+
+        protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+        {
+            base.OnPropertyChanged(change);
+            if (change.Property == TextProperty && (string?)change.NewValue == Replace.From)
+                Text = Replace.To;
+        }
     }
 
     private class NonStyledTarget : AvaloniaObject, IDataContextProvider

@@ -329,7 +329,11 @@ internal class TypedBindingExpression<TSource, TValue> : BindingExpressionBase,
         }
         else if (e.Property == TargetProperty)
         {
-            _targetValue = ReadTargetValue(e);
+            // Read the target, not e.NewValue: a handler of the change can change the target again
+            // before this handler runs, and its nested change has already been written to the
+            // source. Writing the stale e.NewValue after it would undo it, and with two bindings
+            // that change each other's targets (e.g. a radio group) would loop without end.
+            _targetValue = ReadTargetValue();
 
             // Don't write back to the source if this change is the binding pushing the source
             // value to the target; that would be a redundant round-trip.
@@ -342,17 +346,28 @@ internal class TypedBindingExpression<TSource, TValue> : BindingExpressionBase,
         }
     }
 
-    private static Optional<TValue> ReadTargetValue(AvaloniaPropertyChangedEventArgs e)
+    private Optional<TValue> ReadTargetValue()
+    {
+        if (TargetProperty is null || !TryGetTarget(out var target))
+            return default;
+
+        return TargetProperty switch
+        {
+            StyledProperty<TValue> s => target.GetValue(s),
+            DirectPropertyBase<TValue> d => target.GetValue(d),
+            _ => AsTargetValue(target.GetValue(TargetProperty)),
+        };
+    }
+
+    private static Optional<TValue> AsTargetValue(object? value)
     {
         // The binding value type only needs to be assignable to the target property type, so the
         // target property can hold values which cannot be represented as a TValue; for example a
         // string binding on an object-typed property whose value is set to an int. Such values
         // are reported as absent rather than throwing.
-        if (e is AvaloniaPropertyChangedEventArgs<TValue> typedArgs)
-            return typedArgs.NewValue.Value;
-        if (e.NewValue is TValue value)
-            return value;
-        if (e.NewValue is null && default(TValue) is null)
+        if (value is TValue typed)
+            return typed;
+        if (value is null && default(TValue) is null)
             return new Optional<TValue>(default!);
         return default;
     }
