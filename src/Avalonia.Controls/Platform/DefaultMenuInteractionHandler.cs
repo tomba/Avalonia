@@ -604,6 +604,11 @@ namespace Avalonia.Controls.Platform
             }
         }
 
+        internal void RemoveFromRadioGroup(IRadioButton button)
+        {
+            _groupManager?.Remove(button, button.GroupName);
+        }
+
         internal static IMenuItem? GetMenuItemCore(StyledElement? item)
         {
             while (true)

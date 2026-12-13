@@ -592,6 +592,39 @@ namespace Avalonia.Controls.UnitTests
         }
 
         [Fact]
+        public void Radio_MenuItem_Removed_From_Menu_Leaves_Its_Group()
+        {
+            using var app = Application();
+
+            MenuItem menuItem1, menuItem2;
+
+            var menu = new Menu
+            {
+                Items =
+                {
+                    (menuItem1 = new MenuItem
+                    {
+                        GroupName = "A", IsChecked = true, ToggleType = MenuItemToggleType.Radio
+                    }),
+                    (menuItem2 = new MenuItem
+                    {
+                        GroupName = "A", IsChecked = false, ToggleType = MenuItemToggleType.Radio
+                    }),
+                }
+            };
+
+            var window = new Window { Content = menu };
+            window.Show();
+
+            menu.Items.Remove(menuItem1);
+            menuItem2.IsChecked = true;
+
+            // The removed item is in no menu, so no item of the menu unchecks it
+            Assert.True(menuItem1.IsChecked);
+            Assert.True(menuItem2.IsChecked);
+        }
+
+        [Fact]
         public void Radio_MenuItem_In_Same_Group_In_MenuFlyout_Is_Unchecked()
         {
             using var app = Application();

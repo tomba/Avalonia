@@ -133,6 +133,9 @@ namespace Avalonia.Controls
         private Popup? _popup;
         private KeyGesture? _hotkey;
         private bool _isEmbeddedInMenu;
+        // The handler whose radio group this item joined when it was attached. The item leaves the group
+        // through it when it is detached, when it may no longer find its menu.
+        private DefaultMenuInteractionHandler? _radioGroupHandler;
 
         /// <summary>
         /// Initializes static members of the <see cref="MenuItem"/> class.
@@ -479,6 +482,18 @@ namespace Avalonia.Controls
 
             TryUpdateCanExecute();
             RegisterInMenuInteractionHandler();
+        }
+
+        /// <inheritdoc />
+        protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+        {
+            base.OnDetachedFromVisualTree(e);
+
+            // An item that the menu removes, e.g. the container of an item of ItemsSource, must not stay in
+            // the radio group: the group would uncheck it, and a binding of its IsChecked would write that to
+            // its item.
+            _radioGroupHandler?.RemoveFromRadioGroup(this);
+            _radioGroupHandler = null;
         }
 
         protected override void OnDetachedFromLogicalTree(LogicalTreeAttachmentEventArgs e)
@@ -927,6 +942,7 @@ namespace Avalonia.Controls
             }
 
             handler.OnGroupOrTypeChanged(this, null);
+            _radioGroupHandler = handler;
         }
 
         void ICommandSource.CanExecuteChanged(object sender, EventArgs e) => CanExecuteChangedHandler(sender, e);
