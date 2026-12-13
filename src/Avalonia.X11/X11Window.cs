@@ -729,7 +729,9 @@ namespace Avalonia.X11
                         bool updatedSizeViaScaling = false;
                         if (changedPos)
                         {
-                            PositionChanged?.Invoke(npos);
+                            // npos is the position of the client window. The event reports Position, the
+                            // position of the frame, as a set of Position takes it.
+                            PositionChanged?.Invoke(Position);
                             updatedSizeViaScaling = UpdateScaling();
                         }
                         UpdateImePosition();
@@ -924,6 +926,9 @@ namespace Avalonia.X11
                 // Occurs once the window has been mapped, which is the earliest the extents
                 // can be retrieved, so invoke event to force update of TopLevel.FrameSize.
                 Resized?.Invoke(ClientSize, WindowResizeReason.Unspecified);
+                // Position is that of the frame, so it moves with the extents, with no ConfigureNotify
+                if (_position != null)
+                    PositionChanged?.Invoke(Position);
             }
 
             if (property == _x11.Atoms._NET_WM_STATE)
@@ -1092,7 +1097,7 @@ namespace Avalonia.X11
                     return;
 
                 _position = npos;
-                PositionChanged?.Invoke(npos);
+                PositionChanged?.Invoke(Position);
                 UpdateScaling();
                 UpdateImePosition();
             }, DispatcherPriority.Background);
